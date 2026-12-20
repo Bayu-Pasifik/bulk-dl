@@ -189,15 +189,15 @@ void main() {
   });
 
   group('site quota', () {
-    test('holds that site only, retry releases it', () async {
+    test('holds that site only after many refusals, retry releases', () async {
       final scraper = Scraper(dio: Dio()..httpClientAdapter = PageAdapter());
-      for (final id in ['a', 'b', 'g']) {
+      final ids = [for (var i = 0; i <= DownloadQueue.refusalLimit; i++) 'e$i'];
+      for (final id in [...ids, 'g']) {
         scraper.done[id] = [DownloadLink(240, 'https://x.test/$id', false)];
       }
       final q = TmpQueue(scraper)..concurrency = 1;
       q.add([
-        vid('a', extractor: 'eporner'),
-        vid('b', extractor: 'eporner'),
+        for (final id in ids) vid(id, extractor: 'eporner'),
         VideoItem(
           id: 'g',
           path: '/g',
@@ -206,16 +206,16 @@ void main() {
           extractor: 'generic',
         ),
       ]);
-      await settle();
-      expect(q.tasks[0].status, Status.failed);
-      expect(q.tasks[0].error, startsWith('Site download limit'));
-      expect(q.tasks[1].status, Status.waiting);
-      expect(q.tasks[2].status, Status.failed); // other site still ran
+      await Future<void>.delayed(const Duration(seconds: 1));
+      const n = DownloadQueue.refusalLimit;
+      expect(q.tasks[0].error, startsWith('Login required')); // one is normal
+      expect(q.tasks[n - 1].error, startsWith('Site download limit'));
+      expect(q.tasks[n].status, Status.waiting);
+      expect(q.tasks[n + 1].status, Status.failed); // other site still ran
 
       q.retry(q.tasks[0]);
       await settle();
-      expect(q.tasks[0].status, Status.failed);
-      expect(q.tasks[1].status, Status.waiting); // limit hit again
+      expect(q.tasks[n].status, Status.failed); // released
     });
   });
 

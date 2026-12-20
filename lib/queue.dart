@@ -266,7 +266,7 @@ class DownloadQueue extends ChangeNotifier {
     scraper.done.clear(); // links/sizes may differ when logged in
     scraper.failed.clear();
     scraper.retryFailed(const []);
-    _limited.clear();
+    _refused.clear();
     _pump();
     try {
       final p = await SharedPreferences.getInstance();
@@ -282,9 +282,12 @@ class DownloadQueue extends ChangeNotifier {
 
   int _active = 0;
 
-  /// Origins whose download quota ran out: their waiting tasks are held so the
-  /// rest of the queue does not fail one by one. Cleared by retry/add/cookie.
-  final Set<String> _limited = {};
+  /// Some videos need a login on every quality, so one refusal proves nothing.
+  /// This many in a row from one origin means the download quota ran out: its
+  /// waiting tasks are then held. Reset by a download, retry, add or cookie.
+  static const refusalLimit = 10;
+  final Map<String, int> _refused = {};
+  bool _limited(String origin) => (_refused[origin] ?? 0) >= refusalLimit;
 
   // --- network policy -------------------------------------------------
   static const maxAttempts = 3;
@@ -487,7 +490,7 @@ class DownloadQueue extends ChangeNotifier {
     for (final v in items) {
       if (tasks.any((t) => t.video.id == v.id)) continue;
       tasks.add(Task(v));
-      _limited.remove(v.origin);
+      _refused.remove(v.origin);
     }
     notifyListeners();
     _persist();
@@ -504,7 +507,7 @@ class DownloadQueue extends ChangeNotifier {
     if (t.busy) return;
     if (t.status != Status.failed && t.status != Status.canceled) return;
     t.attempts = 0;
-    _limited.remove(t.video.origin);
+    _refused.remove(t.video.origin);
     t.update(s: Status.waiting, p: 0);
     _pump();
   }
@@ -548,11 +551,7 @@ class DownloadQueue extends ChangeNotifier {
     if (blocked) return;
     while (_active < concurrency) {
       final next = tasks
-          .where(
-            (t) =>
-                t.status == Status.waiting &&
-                !_limited.contains(t.video.origin),
-          )
+          .where((t) => t.status == Status.waiting && !_limited(t.video.origin))
           .firstOrNull;
       if (next == null) break; // still start the 1 Hz ticker below
       _active++;
@@ -661,15 +660,17 @@ class DownloadQueue extends ChangeNotifier {
         break;
       }
       if (link == null || (body == null && !isHls)) {
-        // Eporner always has free qualities, so a web page for every one of
-        // them means the guest download quota is used up.
+        final o = t.video.origin;
         if (t.video.extractor == 'eporner') {
-          _limited.add(t.video.origin);
-          throw 'Site download limit reached (or login required). Queue for '
-              'this site is paused; retry later, change IP or set a cookie';
+          _refused[o] = (_refused[o] ?? 0) + 1;
+          if (_limited(o)) {
+            throw 'Site download limit likely reached. Queue for this site is '
+                'paused; retry later, change IP or set a cookie';
+          }
         }
         throw 'Login required (no free quality available)';
       }
+      _refused.remove(t.video.origin);
 
       t.quality = link.quality;
       var name = fname!;

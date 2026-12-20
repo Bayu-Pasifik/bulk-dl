@@ -266,6 +266,8 @@ class DownloadQueue extends ChangeNotifier {
     scraper.done.clear(); // links/sizes may differ when logged in
     scraper.failed.clear();
     scraper.retryFailed(const []);
+    _limited.clear();
+    _pump();
     try {
       final p = await SharedPreferences.getInstance();
       await p.setString('s_cookies', jsonEncode(scraper.cookies));
@@ -279,6 +281,10 @@ class DownloadQueue extends ChangeNotifier {
   }
 
   int _active = 0;
+
+  /// Origins whose download quota ran out: their waiting tasks are held so the
+  /// rest of the queue does not fail one by one. Cleared by retry/add/cookie.
+  final Set<String> _limited = {};
 
   // --- network policy -------------------------------------------------
   static const maxAttempts = 3;
@@ -481,6 +487,7 @@ class DownloadQueue extends ChangeNotifier {
     for (final v in items) {
       if (tasks.any((t) => t.video.id == v.id)) continue;
       tasks.add(Task(v));
+      _limited.remove(v.origin);
     }
     notifyListeners();
     _persist();
@@ -497,6 +504,7 @@ class DownloadQueue extends ChangeNotifier {
     if (t.busy) return;
     if (t.status != Status.failed && t.status != Status.canceled) return;
     t.attempts = 0;
+    _limited.remove(t.video.origin);
     t.update(s: Status.waiting, p: 0);
     _pump();
   }
@@ -539,7 +547,13 @@ class DownloadQueue extends ChangeNotifier {
   void _pump() {
     if (blocked) return;
     while (_active < concurrency) {
-      final next = tasks.where((t) => t.status == Status.waiting).firstOrNull;
+      final next = tasks
+          .where(
+            (t) =>
+                t.status == Status.waiting &&
+                !_limited.contains(t.video.origin),
+          )
+          .firstOrNull;
       if (next == null) break; // still start the 1 Hz ticker below
       _active++;
       next.busy = true;
@@ -647,6 +661,13 @@ class DownloadQueue extends ChangeNotifier {
         break;
       }
       if (link == null || (body == null && !isHls)) {
+        // Eporner always has free qualities, so a web page for every one of
+        // them means the guest download quota is used up.
+        if (t.video.extractor == 'eporner') {
+          _limited.add(t.video.origin);
+          throw 'Site download limit reached (or login required). Queue for '
+              'this site is paused; retry later, change IP or set a cookie';
+        }
         throw 'Login required (no free quality available)';
       }
 

@@ -24,6 +24,31 @@ DownloadQueue newQueue() {
   return q;
 }
 
+/// Answers every download with a web page, like a site out of quota.
+class PageAdapter implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async => ResponseBody.fromString(
+    '<html></html>',
+    200,
+    headers: {
+      Headers.contentTypeHeader: ['text/html'],
+    },
+  );
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class TmpQueue extends DownloadQueue {
+  TmpQueue(super.scraper);
+  @override
+  Future<Directory> outDir() async => Directory.systemTemp;
+}
+
 /// Lets the fire-and-forget `_persist` finish.
 Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 50));
 
@@ -160,6 +185,37 @@ void main() {
       expect(s.active, 0);
       expect(s.eta, null);
       expect(s.fraction, 0);
+    });
+  });
+
+  group('site quota', () {
+    test('holds that site only, retry releases it', () async {
+      final scraper = Scraper(dio: Dio()..httpClientAdapter = PageAdapter());
+      for (final id in ['a', 'b', 'g']) {
+        scraper.done[id] = [DownloadLink(240, 'https://x.test/$id', false)];
+      }
+      final q = TmpQueue(scraper)..concurrency = 1;
+      q.add([
+        vid('a', extractor: 'eporner'),
+        vid('b', extractor: 'eporner'),
+        VideoItem(
+          id: 'g',
+          path: '/g',
+          origin: 'https://y.test',
+          title: 'G',
+          extractor: 'generic',
+        ),
+      ]);
+      await settle();
+      expect(q.tasks[0].status, Status.failed);
+      expect(q.tasks[0].error, startsWith('Site download limit'));
+      expect(q.tasks[1].status, Status.waiting);
+      expect(q.tasks[2].status, Status.failed); // other site still ran
+
+      q.retry(q.tasks[0]);
+      await settle();
+      expect(q.tasks[0].status, Status.failed);
+      expect(q.tasks[1].status, Status.waiting); // limit hit again
     });
   });
 

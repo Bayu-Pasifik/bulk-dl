@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_scope.dart';
 import '../app_state.dart';
 import '../l10n/app_localizations.dart';
+import '../models.dart';
 import 'search_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -31,9 +32,7 @@ class HomeScreen extends StatelessWidget {
                 tooltip: s.searchTitle,
                 icon: const Icon(Icons.search),
                 onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const SearchScreen(),
-                  ),
+                  MaterialPageRoute<void>(builder: (_) => const SearchScreen()),
                 ),
               ),
             ],
@@ -151,15 +150,7 @@ class HomeScreen extends StatelessWidget {
                       width: 140,
                       requestFocusOnTap: false,
                       dropdownMenuEntries: [
-                        for (final q in const [
-                          240,
-                          360,
-                          480,
-                          720,
-                          1080,
-                          1440,
-                          2160,
-                        ])
+                        for (final q in kQualities)
                           DropdownMenuEntry(value: q, label: '${q}p'),
                       ],
                       onSelected: (q) {

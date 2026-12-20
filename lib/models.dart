@@ -2,6 +2,9 @@ import 'dart:convert';
 
 enum UrlKind { file, video, playlist }
 
+/// Choices for the "maximum quality" setting.
+const kQualities = [240, 360, 480, 720, 1080, 1440, 2160];
+
 class VideoItem {
   VideoItem({
     required this.id,

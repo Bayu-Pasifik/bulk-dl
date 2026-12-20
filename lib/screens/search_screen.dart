@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_scope.dart';
+import '../app_state.dart';
 import '../eporner_api.dart';
 import '../l10n/app_localizations.dart';
+import '../models.dart';
 import '../net/errors.dart';
 import '../net/http.dart';
 import '../widgets/thumb.dart';
@@ -80,6 +82,22 @@ class _SearchScreenState extends State<SearchScreen> {
     Navigator.of(context).popUntil((r) => r.isFirst);
   }
 
+  /// Button text: count, plus the total size of what is already known.
+  String _downloadLabel(AppState app, AppLocalizations s) {
+    var total = 0.0;
+    var unknown = 0;
+    for (final h in _hits.where((h) => _selected.contains(h.video.id))) {
+      app.scraper.ensure(h.video); // also rows scrolled out of view
+      final mb = app.sizeOf(h.video);
+      mb == null ? unknown++ : total += mb;
+    }
+    final n = _selected.length;
+    if (total == 0) return s.downloadN(n);
+    return unknown > 0
+        ? s.downloadNSizeUnknown(n, formatSize(total), unknown)
+        : s.downloadNSize(n, formatSize(total));
+  }
+
   String _orderLabel(AppLocalizations s, String order) => switch (order) {
     'latest' => s.orderLatest,
     'most-popular' => s.orderPopular,
@@ -142,33 +160,53 @@ class _SearchScreenState extends State<SearchScreen> {
                         },
                       ),
                     ),
-                    if (_hits.isNotEmpty)
-                      IconButton(
-                        tooltip: s.pickerAll,
-                        icon: const Icon(Icons.select_all),
-                        onPressed: () => setState(
-                          () => _selected.addAll(_hits.map((h) => h.video.id)),
-                        ),
-                      ),
-                    if (_selected.isNotEmpty)
-                      IconButton(
-                        tooltip: s.pickerNone,
-                        icon: const Icon(Icons.deselect),
-                        onPressed: () => setState(_selected.clear),
-                      ),
+                    const SizedBox(width: 8),
+                    // Same setting as on the home screen.
+                    DropdownMenu<int>(
+                      initialSelection: app.queue.maxQuality,
+                      width: 128,
+                      requestFocusOnTap: false,
+                      dropdownMenuEntries: [
+                        for (final q in kQualities)
+                          DropdownMenuEntry(value: q, label: '${q}p'),
+                      ],
+                      onSelected: (q) {
+                        if (q == null) return;
+                        app.queue.maxQuality = q;
+                        app.refresh();
+                      },
+                    ),
                   ],
                 ),
                 if (last != null)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      last.totalCount == 0
-                          ? s.msgNothingFound
-                          : s.msgVideoCount(last.totalCount),
-                      style: tt.labelLarge?.copyWith(
-                        color: cs.onSurfaceVariant,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          last.totalCount == 0
+                              ? s.msgNothingFound
+                              : s.msgVideoCount(last.totalCount),
+                          style: tt.labelLarge?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
                       ),
-                    ),
+                      if (_hits.isNotEmpty)
+                        IconButton(
+                          tooltip: s.pickerAll,
+                          icon: const Icon(Icons.select_all),
+                          onPressed: () => setState(
+                            () =>
+                                _selected.addAll(_hits.map((h) => h.video.id)),
+                          ),
+                        ),
+                      if (_selected.isNotEmpty)
+                        IconButton(
+                          tooltip: s.pickerNone,
+                          icon: const Icon(Icons.deselect),
+                          onPressed: () => setState(_selected.clear),
+                        ),
+                    ],
                   ),
               ],
             ),
@@ -196,6 +234,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 final h = _hits[i];
                 final on = _selected.contains(h.video.id);
                 final have = app.isDownloaded(h.video);
+                app.scraper.ensure(h.video);
                 return Card(
                   color: on ? cs.secondaryContainer : cs.surfaceContainerHigh,
                   clipBehavior: Clip.antiAlias,
@@ -208,8 +247,16 @@ class _SearchScreenState extends State<SearchScreen> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    subtitle: Text(
-                      have ? '${h.length} · ${s.alreadyDownloaded}' : h.length,
+                    // Size comes from the video page, at the chosen quality.
+                    subtitle: ListenableBuilder(
+                      listenable: app.scraper,
+                      builder: (_, _) => Text(
+                        [
+                          h.length,
+                          app.sizeLabel(h.video),
+                          if (have) s.alreadyDownloaded,
+                        ].where((x) => x.isNotEmpty).join(' · '),
+                      ),
                     ),
                     trailing: Checkbox(
                       value: on,
@@ -228,7 +275,10 @@ class _SearchScreenState extends State<SearchScreen> {
           child: FilledButton.icon(
             onPressed: _selected.isEmpty ? null : _download,
             icon: const Icon(Icons.download),
-            label: Text(s.downloadN(_selected.length)),
+            label: ListenableBuilder(
+              listenable: app.scraper,
+              builder: (_, _) => Text(_downloadLabel(app, s)),
+            ),
           ),
         ),
       ),

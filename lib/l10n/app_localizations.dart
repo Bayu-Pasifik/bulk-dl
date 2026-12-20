@@ -973,6 +973,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update check failed: {error}'**
   String updateFailed(String error);
+
+  /// No description provided for @searchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Eporner'**
+  String get searchTitle;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keywords (empty = all videos)'**
+  String get searchHint;
+
+  /// No description provided for @searchMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get searchMore;
+
+  /// No description provided for @orderLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest'**
+  String get orderLatest;
+
+  /// No description provided for @orderPopular.
+  ///
+  /// In en, this message translates to:
+  /// **'Most popular'**
+  String get orderPopular;
+
+  /// No description provided for @orderWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Top this week'**
+  String get orderWeekly;
+
+  /// No description provided for @orderMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Top this month'**
+  String get orderMonthly;
+
+  /// No description provided for @orderRated.
+  ///
+  /// In en, this message translates to:
+  /// **'Top rated'**
+  String get orderRated;
+
+  /// No description provided for @orderLongest.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest'**
+  String get orderLongest;
+
+  /// No description provided for @orderShortest.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortest'**
+  String get orderShortest;
 }
 
 class _AppLocalizationsDelegate

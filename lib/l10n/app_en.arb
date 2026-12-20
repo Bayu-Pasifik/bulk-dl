@@ -169,5 +169,15 @@
   "updateLater": "Later",
   "updateSha256": "SHA-256 of the APK (compare after download):",
   "updateFailed": "Update check failed: {error}",
-  "@updateFailed": {"placeholders": {"error": {"type": "String"}}}
+  "@updateFailed": {"placeholders": {"error": {"type": "String"}}},
+  "searchTitle": "Search Eporner",
+  "searchHint": "Keywords (empty = all videos)",
+  "searchMore": "Load more",
+  "orderLatest": "Latest",
+  "orderPopular": "Most popular",
+  "orderWeekly": "Top this week",
+  "orderMonthly": "Top this month",
+  "orderRated": "Top rated",
+  "orderLongest": "Longest",
+  "orderShortest": "Shortest"
 }

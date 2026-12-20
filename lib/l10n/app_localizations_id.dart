@@ -508,4 +508,34 @@ class AppLocalizationsId extends AppLocalizations {
   String updateFailed(String error) {
     return 'Gagal memeriksa pembaruan: $error';
   }
+
+  @override
+  String get searchTitle => 'Cari di Eporner';
+
+  @override
+  String get searchHint => 'Kata kunci (kosong = semua video)';
+
+  @override
+  String get searchMore => 'Muat lagi';
+
+  @override
+  String get orderLatest => 'Terbaru';
+
+  @override
+  String get orderPopular => 'Terpopuler';
+
+  @override
+  String get orderWeekly => 'Teratas minggu ini';
+
+  @override
+  String get orderMonthly => 'Teratas bulan ini';
+
+  @override
+  String get orderRated => 'Rating tertinggi';
+
+  @override
+  String get orderLongest => 'Terpanjang';
+
+  @override
+  String get orderShortest => 'Terpendek';
 }

@@ -152,5 +152,15 @@
   "updateLater": "Nanti",
   "updateSha256": "SHA-256 APK (bandingkan setelah unduh):",
   "updateFailed": "Gagal memeriksa pembaruan: {error}",
-  "@updateFailed": {"placeholders": {"error": {"type": "String"}}}
+  "@updateFailed": {"placeholders": {"error": {"type": "String"}}},
+  "searchTitle": "Cari di Eporner",
+  "searchHint": "Kata kunci (kosong = semua video)",
+  "searchMore": "Muat lagi",
+  "orderLatest": "Terbaru",
+  "orderPopular": "Terpopuler",
+  "orderWeekly": "Teratas minggu ini",
+  "orderMonthly": "Teratas bulan ini",
+  "orderRated": "Rating tertinggi",
+  "orderLongest": "Terpanjang",
+  "orderShortest": "Terpendek"
 }

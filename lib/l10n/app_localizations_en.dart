@@ -507,4 +507,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String updateFailed(String error) {
     return 'Update check failed: $error';
   }
+
+  @override
+  String get searchTitle => 'Search Eporner';
+
+  @override
+  String get searchHint => 'Keywords (empty = all videos)';
+
+  @override
+  String get searchMore => 'Load more';
+
+  @override
+  String get orderLatest => 'Latest';
+
+  @override
+  String get orderPopular => 'Most popular';
+
+  @override
+  String get orderWeekly => 'Top this week';
+
+  @override
+  String get orderMonthly => 'Top this month';
+
+  @override
+  String get orderRated => 'Top rated';
+
+  @override
+  String get orderLongest => 'Longest';
+
+  @override
+  String get orderShortest => 'Shortest';
 }
